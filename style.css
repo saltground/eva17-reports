@@ -1,0 +1,350 @@
+/* ============================================================
+   style.css — Eva Reports (モバイル対応版)
+   ============================================================ */
+
+:root {
+    --bg-color: #0f1115;
+    --glass-bg: rgba(25, 28, 36, 0.65);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --text-primary: #f0f2f5;
+    --text-secondary: #a0aec0;
+    --accent: #6ee7b7;
+    --accent-hover: #34d399;
+    --accent-gradient: linear-gradient(135deg, #6ee7b7 0%, #3b82f6 100%);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent; /* iOSタップハイライト無効 */
+}
+
+.mesh-background {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background-color: #000;
+    background-image:
+        radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%),
+        radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%),
+        radial-gradient(at 100% 0%, hsla(339,49%,30%,0.2) 0, transparent 50%);
+    z-index: -1;
+    animation: backgroundPulse 15s ease-in-out infinite alternate;
+}
+@keyframes backgroundPulse {
+    0%   { filter: hue-rotate(0deg) brightness(1); }
+    100% { filter: hue-rotate(30deg) brightness(1.2); }
+}
+
+/* ============================================================
+   ログイン画面
+   ============================================================ */
+.login-section {
+    display: flex; justify-content: center; align-items: center;
+    width: 100%; height: 100vh;
+}
+.login-card {
+    background: var(--glass-bg); backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border); border-radius: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    padding: 48px 40px; text-align: center; max-width: 420px; width: 90%;
+}
+.login-card h1 {
+    font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 700;
+    margin-bottom: 16px;
+    background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.login-card p { color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin-bottom: 32px; }
+
+.google-btn {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 14px 28px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: var(--text-primary);
+    font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: 0.2s; white-space: nowrap;
+}
+.google-btn:hover { background: rgba(255,255,255,0.15); transform: translateY(-1px); }
+.google-btn:active { transform: translateY(0); }
+
+.login-status { margin-top: 16px; font-size: 0.85rem; color: var(--text-secondary); }
+
+/* ============================================================
+   メインアプリ（デスクトップ）
+   ============================================================ */
+.app-container {
+    display: flex; width: 95%; max-width: 1400px; height: 90vh; gap: 20px;
+}
+
+.glass-panel {
+    background: var(--glass-bg); backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border); border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* サイドバー */
+.sidebar {
+    width: 320px; display: flex; flex-direction: column; padding: 24px; flex-shrink: 0;
+}
+.sidebar-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;
+}
+.sidebar-header h2 {
+    font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 700;
+    background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.logout-btn {
+    background: transparent; border: 1px solid var(--glass-border);
+    color: var(--text-secondary); border-radius: 8px; padding: 6px 10px;
+    cursor: pointer; font-size: 1.1rem; transition: 0.2s;
+}
+.logout-btn:hover { color: #ef4444; border-color: #ef4444; }
+
+/* フォーム */
+.filter-group { margin-bottom: 20px; display: flex; flex-direction: column; }
+.filter-label { margin-bottom: 8px; font-size: 0.95rem; color: var(--text-secondary); font-weight: 500; }
+
+.radio-group { display: flex; gap: 10px; flex-direction: row; margin-bottom: 24px; }
+.radio-label { flex: 1; position: relative; cursor: pointer; }
+.radio-label input { position: absolute; opacity: 0; cursor: pointer; }
+.custom-radio {
+    display: block; text-align: center; padding: 10px 5px; border-radius: 8px;
+    background: rgba(255,255,255,0.05); color: var(--text-secondary);
+    border: 1px solid var(--glass-border); transition: 0.3s; font-size: 0.9rem;
+}
+.radio-label input:checked ~ .custom-radio {
+    background: rgba(110, 231, 183, 0.15); color: var(--accent);
+    border-color: var(--accent); font-weight: 600;
+}
+
+.glass-select {
+    width: 100%; padding: 12px; border-radius: 8px;
+    background: rgba(0,0,0,0.3); color: #fff;
+    border: 1px solid var(--glass-border); font-family: 'Inter', sans-serif;
+    outline: none; transition: 0.3s; font-size: 1rem; /* モバイルでズームしないよう16px以上推奨 */
+}
+.glass-select:focus { border-color: var(--accent); background: rgba(0,0,0,0.5); }
+.glass-select option { background: #1a1c23; color: #fff; }
+
+.primary-btn {
+    width: 100%; padding: 14px; border-radius: 8px; border: none; font-weight: 600;
+    font-family: 'Inter', sans-serif; background: var(--accent-gradient); color: #000;
+    cursor: pointer; transition: 0.3s; margin-top: 10px; font-size: 1rem;
+    min-height: 48px; /* タッチターゲット */
+}
+.primary-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.primary-btn:active { transform: translateY(0); filter: brightness(0.95); }
+
+.status-msg { margin-top: 20px; font-size: 0.85rem; color: #ef4444; text-align: center; }
+
+/* メインコンテンツ */
+.main-content {
+    flex: 1; display: flex; flex-direction: column;
+    padding: 40px; position: relative; overflow: hidden;
+}
+.welcome-message { text-align: center; margin: auto; }
+.welcome-message h2 { font-family: 'Outfit', sans-serif; font-size: 2rem; margin-bottom: 12px; color: var(--accent); }
+.welcome-message p { color: var(--text-secondary); }
+
+/* スライド */
+.slides-container { flex: 1; position: relative; overflow: hidden; }
+
+.slide {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0; transform: translateX(50px) scale(0.98);
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none; padding-bottom: 80px;
+    overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start;
+    overflow-y: auto; /* モバイルで縦スクロール許可 */
+    -webkit-overflow-scrolling: touch;
+}
+.slide.active  { opacity: 1; transform: translateX(0) scale(1); pointer-events: auto; z-index: 10; }
+.slide.prev-exit { opacity: 0; transform: translateX(-50px) scale(0.98); }
+
+/* スライド内テキスト */
+.slide h1 {
+    font-family: 'Outfit', sans-serif; font-size: 2.2rem; margin-bottom: 1rem; line-height: 1.2;
+    background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.slide h2 {
+    font-family: 'Outfit', sans-serif; font-size: 1.5rem;
+    margin-top: 1rem; margin-bottom: 0.5rem;
+    color: #fff; border-bottom: 1px solid var(--glass-border); padding-bottom: 4px;
+}
+.slide h3 { font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-top: 0.5rem; margin-bottom: 0.2rem; color: var(--accent); }
+.slide p, .slide li { font-size: 1rem; line-height: 1.4; color: #e2e8f0; margin-bottom: 0.5rem; }
+.slide ul, .slide ol { padding-left: 1.5rem; margin-bottom: 0.5rem; }
+.slide strong { color: #fff; font-weight: 700; }
+
+/* 的中率サマリーテーブル */
+.slide table {
+    width: 100%; border-collapse: collapse; margin: 12px 0;
+    font-size: 0.95rem; background: rgba(255,255,255,0.03);
+    border-radius: 8px; overflow: hidden;
+}
+.slide th {
+    background: rgba(110, 231, 183, 0.12); color: var(--accent);
+    padding: 10px 14px; text-align: left; font-weight: 600; font-size: 0.9rem;
+}
+.slide td {
+    padding: 9px 14px; border-top: 1px solid var(--glass-border); color: var(--text-primary);
+}
+.slide tr:last-child td { border-bottom: none; }
+
+.slide img {
+    max-width: 100%; max-height: 48vh;
+    border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    display: block; margin: 5px auto; object-fit: contain;
+}
+
+/* 台グリッド */
+.machine-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; width: 100%; margin-top: 15px;
+}
+.machine-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 8px;
+    display: flex; flex-direction: column; align-items: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    cursor: pointer; transition: transform 0.2s, background 0.2s;
+}
+.machine-card:hover, .machine-card:active {
+    transform: translateY(-3px) scale(1.02);
+    background: rgba(255,255,255,0.08); border-color: var(--accent);
+}
+.machine-card h4 { color: var(--accent); margin: 0 0 4px; font-size: 1rem; font-family: 'Outfit', sans-serif; text-align: center; }
+.machine-card .card-stats { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 6px; text-align: center; }
+.machine-card img { width: 100%; height: 100%; max-height: 22vh; object-fit: contain; margin: 0; border-radius: 6px; box-shadow: none; }
+
+/* コントロールバー */
+.slideControls {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 20px;
+    padding: 10px 20px; border-radius: 30px; z-index: 20;
+}
+.glass-controls {
+    background: rgba(15, 17, 21, 0.8); backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border); box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+}
+.control-btn {
+    background: transparent; border: none; color: var(--text-primary);
+    cursor: pointer; display: flex; align-items: center; gap: 8px;
+    font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 500;
+    padding: 8px 16px; border-radius: 20px; transition: 0.2s;
+    min-width: 44px; min-height: 44px; /* タッチターゲット */
+}
+.control-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); color: var(--accent); }
+.control-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.progress-indicator {
+    font-family: 'Outfit', sans-serif; font-weight: 600;
+    letter-spacing: 2px; color: var(--text-secondary);
+}
+
+.hidden { display: none !important; }
+
+/* モーダル */
+.modal {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    display: flex; justify-content: center; align-items: center;
+    z-index: 1000;
+}
+.modal.hidden { display: none !important; }
+.modal-content {
+    position: relative; padding: 30px;
+    max-width: 90vw; max-height: 90vh;
+    display: flex; flex-direction: column; align-items: center;
+    box-shadow: 0 25px 50px -12px rgba(0, 255, 255, 0.1);
+}
+.close-modal {
+    position: absolute; top: 10px; right: 20px;
+    font-size: 2.5rem; color: var(--text-secondary);
+    cursor: pointer; transition: 0.2s; line-height: 1;
+}
+.close-modal:hover { color: var(--accent); transform: scale(1.1); }
+#modalBody { display: flex; flex-direction: column; align-items: center; width: 100%; }
+#modalBody h4 { font-size: 1.8rem; color: var(--accent); font-family: 'Outfit', sans-serif; margin-bottom: 10px; }
+#modalBody .card-stats { font-size: 1.2rem; color: var(--text-primary); margin-bottom: 15px; }
+#modalBody img { max-width: 80vw; max-height: 65vh; object-fit: contain; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+
+/* ============================================================
+   モバイル対応 (iPhone 15 Pro: 393px)
+   ============================================================ */
+@media (max-width: 768px) {
+    body { overflow: auto; align-items: flex-start; }
+
+    .app-container {
+        flex-direction: column; width: 100%; height: auto;
+        min-height: 100vh; gap: 0;
+    }
+
+    /* サイドバーを上部の折りたたみバーに */
+    .sidebar {
+        width: 100%; border-radius: 0; padding: 16px;
+        border-bottom: 1px solid var(--glass-border);
+        background: rgba(15, 17, 21, 0.95);
+    }
+    .sidebar-header h2 { font-size: 1.2rem; }
+    .sidebar-header { margin-bottom: 12px; }
+
+    .radio-group { margin-bottom: 12px; }
+    .custom-radio { padding: 12px 5px; font-size: 1rem; } /* タップしやすく */
+
+    .filter-group { margin-bottom: 12px; }
+    .glass-select { font-size: 16px; padding: 14px 12px; } /* iOSズーム防止 */
+    .primary-btn { padding: 16px; font-size: 1.05rem; margin-top: 8px; }
+
+    /* メインコンテンツ */
+    .main-content {
+        flex: 1; border-radius: 0; padding: 16px 16px 100px;
+        min-height: 70vh; overflow: visible;
+    }
+
+    /* スライドをスタックからフロー表示に変更 */
+    .slides-container {
+        position: static; height: auto; overflow: visible;
+    }
+    .slide {
+        position: static; opacity: 1; transform: none;
+        pointer-events: auto; display: none; overflow: visible;
+        height: auto; padding-bottom: 20px;
+    }
+    .slide.active { display: flex; }
+    .slide.prev-exit { display: none; }
+
+    /* スライドテキスト */
+    .slide h1 { font-size: 1.4rem; }
+    .slide h2 { font-size: 1.2rem; }
+    .slide h3 { font-size: 1.1rem; }
+    .slide p, .slide li { font-size: 0.95rem; }
+
+    /* テーブル（的中率） */
+    .slide table { font-size: 0.85rem; }
+    .slide th, .slide td { padding: 8px 10px; }
+
+    /* 台グリッドを2列に */
+    .machine-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .machine-card { padding: 10px; }
+    .machine-card h4 { font-size: 0.9rem; }
+    .machine-card .card-stats { font-size: 0.75rem; }
+    .machine-card img { max-height: 30vw; }
+
+    /* コントロールバーを固定下部に */
+    .slideControls {
+        position: fixed; bottom: 16px; left: 50%;
+        transform: translateX(-50%); gap: 12px; padding: 8px 16px;
+    }
+    .btn-label { display: none; } /* モバイルではラベル非表示 */
+    .control-btn { padding: 10px; }
+
+    /* モーダル */
+    .modal-content { padding: 16px; max-height: 85vh; overflow-y: auto; }
+    .close-modal { font-size: 2rem; }
+    #modalBody img { max-width: 90vw; max-height: 55vh; }
+}

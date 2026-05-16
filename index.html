@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Eva Reports</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Google API Client -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="mesh-background"></div>
+
+    <!-- ログイン画面 -->
+    <div id="loginSection" class="login-section">
+        <div class="login-card glass-panel">
+            <h1>📑 Eva Reports</h1>
+            <p>戦術・振り返りレポートを閲覧するには<br>Googleアカウントでログインしてください</p>
+            <button id="loginBtn" class="google-btn" onclick="handleLoginClick()">
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                Googleでログイン
+            </button>
+            <p id="loginStatus" class="login-status"></p>
+        </div>
+    </div>
+
+    <!-- メインアプリ（ログイン後に表示） -->
+    <div id="appSection" class="app-container hidden">
+        <!-- サイドバー（モバイルでは上部バー） -->
+        <aside class="sidebar glass-panel">
+            <div class="sidebar-header">
+                <h2>📑 Eva Reports</h2>
+                <button class="logout-btn" onclick="handleLogout()" title="ログアウト">⏻</button>
+            </div>
+
+            <div class="sidebar-filters">
+                <!-- 戦術 / 振り返り -->
+                <div class="filter-group radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="reportType" value="tactics" checked>
+                        <span class="custom-radio">⚔️ 戦術</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="reportType" value="reviews">
+                        <span class="custom-radio">📝 振り返り</span>
+                    </label>
+                </div>
+
+                <!-- 稼働日 -->
+                <div class="filter-group">
+                    <label class="filter-label" for="dateSelect">📅 稼働日</label>
+                    <select id="dateSelect" class="glass-select">
+                        <option value="">読込中...</option>
+                    </select>
+                </div>
+
+                <!-- 店舗 -->
+                <div class="filter-group">
+                    <label class="filter-label" for="hallSelect">🏢 店舗</label>
+                    <select id="hallSelect" class="glass-select">
+                        <option value="">読込中...</option>
+                    </select>
+                </div>
+
+                <button id="loadBtn" class="primary-btn">レポートを選択</button>
+            </div>
+
+            <div id="statusMsg" class="status-msg"></div>
+        </aside>
+
+        <!-- スライドエリア -->
+        <main class="main-content glass-panel">
+            <div id="welcomeMessage" class="welcome-message">
+                <h2>レポートを選択してください</h2>
+                <p>左側のメニューから条件を設定してロードしてください</p>
+            </div>
+
+            <div id="slidesContainer" class="slides-container hidden"></div>
+
+            <!-- スライドコントロール -->
+            <div id="slideControls" class="slideControls hidden glass-controls">
+                <button id="prevBtn" class="control-btn" disabled>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+                    <span class="btn-label">前へ</span>
+                </button>
+                <div class="progress-indicator">
+                    <span id="currentSlideNum">0</span> / <span id="totalSlideNum">0</span>
+                </div>
+                <button id="nextBtn" class="control-btn" disabled>
+                    <span class="btn-label">次へ</span>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- 拡大モーダル -->
+    <div id="cardModal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <span class="close-modal">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
