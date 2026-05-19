@@ -85,7 +85,7 @@ async function onSignedIn() {
     statusMsg.textContent = 'ファイル一覧を読み込んでいます...';
 
     try {
-        const [tacticsRes, reviewRes, imgRes] = await Promise.all([
+        const [tacticsRes, reviewRes] = await Promise.all([
             gapi.client.drive.files.list({
                 q: `'${DRIVE_FOLDER_IDS.tactics_3days}' in parents and name contains '_tactics.md' and trashed=false`,
                 fields: 'files(id,name)',
@@ -97,19 +97,27 @@ async function onSignedIn() {
                 fields: 'files(id,name)',
                 pageSize: 1000,
                 orderBy: 'name desc',
-            }),
-            gapi.client.drive.files.list({
-                q: `'${DRIVE_FOLDER_IDS.img}' in parents and trashed=false`,
-                fields: 'files(id,name)',
-                pageSize: 1000,
-            }),
+            })
         ]);
 
         tacticsFiles = tacticsRes.result.files  || [];
         reviewFiles  = reviewRes.result.files   || [];
 
-        // 画像名 → fileId マップ
-        (imgRes.result.files || []).forEach(f => { imgFileMap[f.name] = f.id; });
+        // 画像名 → fileId マップ (件数が多い場合を考慮してページネーションで全件取得)
+        let imgFiles = [];
+        let pageToken = null;
+        do {
+            const imgRes = await gapi.client.drive.files.list({
+                q: `'${DRIVE_FOLDER_IDS.img}' in parents and trashed=false`,
+                fields: 'nextPageToken, files(id,name)',
+                pageSize: 1000,
+                pageToken: pageToken
+            });
+            imgFiles = imgFiles.concat(imgRes.result.files || []);
+            pageToken = imgRes.result.nextPageToken;
+        } while (pageToken);
+
+        imgFiles.forEach(f => { imgFileMap[f.name] = f.id; });
 
         statusMsg.textContent = '';
         updateDropdowns();
