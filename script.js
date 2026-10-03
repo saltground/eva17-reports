@@ -5,13 +5,17 @@
 // --- State ---
 let tacticsFiles = [];   // { id, name }
 let reviewFiles  = [];   // { id, name }
+let allParsedFiles = []; // パース済みファイル情報オブジェクト一覧
 let imgFileMap   = {};   // filename → fileId
 let imgBlobCache = {};   // fileId  → objectURL
-let fileMap      = {};   // dateVal → Set of hallNames
 let currentSlides = [];
 let currentIndex  = 0;
 let tokenClient   = null;
 let accessToken   = null;
+
+let currentCategory = 'pachinko'; // 'pachinko' | 'slot'
+let currentScope    = 'machine';  // 'machine' | 'hall_all'
+let hallCategories  = {};         // hallName → Set of categories ('pachinko' | 'slot')
 
 // タッチスワイプ用
 let touchStartX = 0;
@@ -21,6 +25,12 @@ let touchStartY = 0;
 const loginSection    = document.getElementById('loginSection');
 const appSection      = document.getElementById('appSection');
 const loginStatus     = document.getElementById('loginStatus');
+const catTabs         = document.querySelectorAll('.category-tab');
+const viewScopeRadios = document.querySelectorAll('input[name="viewScope"]');
+const reportTypeGroup = document.getElementById('reportTypeGroup');
+const reviewRadioLabel= document.getElementById('reviewRadioLabel');
+const machineGroup    = document.getElementById('machineGroup');
+const machineSelect   = document.getElementById('machineSelect');
 const dateSelect      = document.getElementById('dateSelect');
 const hallSelect      = document.getElementById('hallSelect');
 const loadBtn         = document.getElementById('loadBtn');
@@ -38,6 +48,8 @@ const totalSlideNum   = document.getElementById('totalSlideNum');
 // Google Auth (Google Identity Services)
 // ============================================================
 window.addEventListener('DOMContentLoaded', () => {
+    initCategoryTabs();
+    initScopeRadios();
     gapi.load('client', initGapiClient);
 });
 
@@ -72,6 +84,7 @@ function handleLogout() {
     gapi.client.setToken(null);
     tacticsFiles = [];
     reviewFiles  = [];
+    allParsedFiles = [];
     imgFileMap   = {};
     imgBlobCache = {};
     appSection.classList.add('hidden');
@@ -87,7 +100,7 @@ async function onSignedIn() {
     try {
         const [tacticsRes, reviewRes] = await Promise.all([
             gapi.client.drive.files.list({
-                q: `'${DRIVE_FOLDER_IDS.tactics_3days}' in parents and name contains '_tactics.md' and trashed=false`,
+                q: `'${DRIVE_FOLDER_IDS.tactics_3days}' in parents and name contains '.md' and trashed=false`,
                 fields: 'files(id,name)',
                 pageSize: 1000,
                 orderBy: 'name desc',
@@ -102,6 +115,9 @@ async function onSignedIn() {
 
         tacticsFiles = tacticsRes.result.files  || [];
         reviewFiles  = reviewRes.result.files   || [];
+
+        // パース処理
+        parseAllFiles();
 
         // 画像名 → fileId マップ (件数が多い場合を考慮してページネーションで全件取得)
         let imgFiles = [];
@@ -129,92 +145,281 @@ async function onSignedIn() {
 }
 
 // ============================================================
-// ドロップダウン制御
+// ファイル情報パース & 機種分類
 // ============================================================
-function updateDropdowns(preserveDate = false) {
-    const type = document.querySelector('input[name="reportType"]:checked').value;
-    const files = type === 'tactics' ? tacticsFiles : reviewFiles;
+function classifyMachineCategory(machineName) {
+    if (!machineName) return 'pachinko';
+    const m = machineName.toLowerCase();
+    if (
+        m.startsWith('l ') ||
+        m.startsWith('l') ||
+        m.includes('slot') ||
+        m.includes('スロット') ||
+        m.includes('ヴヴヴ') ||
+        m.includes('ヴァルヴレイヴ') ||
+        (m.includes('喰種') && !m.includes('デカへそ') && !m.includes('超デカ') && !m.includes('ｅ') && !m.includes('e東京'))
+    ) {
+        return 'slot';
+    }
+    return 'pachinko';
+}
 
-    const dates = new Set();
-    fileMap = {};
+function parseAllFiles() {
+    allParsedFiles = [];
+    hallCategories = {};
 
-    files.forEach(file => {
-        const match = file.name.match(/^(\d{4})(\d{2})(\d{2})_(.*)_(tactics|review)\.md$/);
-        if (match) {
-            const dateKey = `${match[1]}/${match[2]}/${match[3]}`;
-            const dateVal = `${match[1]}${match[2]}${match[3]}`;
-            dates.add(dateKey);
-            if (!fileMap[dateVal]) fileMap[dateVal] = new Set();
-            fileMap[dateVal].add(match[4]);
+    const rawFiles = [
+        ...tacticsFiles.map(f => ({ ...f, folder: 'tactics' })),
+        ...reviewFiles.map(f => ({ ...f, folder: 'reviews' }))
+    ];
+
+    rawFiles.forEach(file => {
+        // 1. ホール全体ランキング: {YYYYMMDD}_{hall}_hall_all_ranking.md
+        const rankingMatch = file.name.match(/^(\d{8})_(.*)_hall_all_ranking\.md$/);
+        if (rankingMatch) {
+            allParsedFiles.push({
+                id: file.id,
+                name: file.name,
+                date: rankingMatch[1],
+                hall: rankingMatch[2],
+                isHallAll: true,
+                reportType: 'tactics',
+                machine: '',
+                category: 'both' // 後で店舗のサポートカテゴリに合わせてフィルタ
+            });
+            return;
+        }
+
+        // 2. 機種別: {YYYYMMDD}_{hall}_{machine}_{tactics|review}.md
+        const machineMatch = file.name.match(/^(\d{8})_(.*?)_(.*?)_(tactics|review)\.md$/);
+        if (machineMatch) {
+            const hall = machineMatch[2];
+            const machine = machineMatch[3];
+            const reportType = machineMatch[4] === 'review' ? 'reviews' : 'tactics';
+            const cat = classifyMachineCategory(machine);
+
+            if (!hallCategories[hall]) hallCategories[hall] = new Set();
+            hallCategories[hall].add(cat);
+
+            allParsedFiles.push({
+                id: file.id,
+                name: file.name,
+                date: machineMatch[1],
+                hall: hall,
+                isHallAll: false,
+                reportType: reportType,
+                machine: machine,
+                category: cat
+            });
+            return;
+        }
+
+        // 3. 旧形式: {YYYYMMDD}_{hall}_{tactics|review}.md
+        const oldMatch = file.name.match(/^(\d{8})_(.*?)_(tactics|review)\.md$/);
+        if (oldMatch) {
+            const hall = oldMatch[2];
+            const reportType = oldMatch[3] === 'review' ? 'reviews' : 'tactics';
+            const cat = 'pachinko';
+
+            if (!hallCategories[hall]) hallCategories[hall] = new Set();
+            hallCategories[hall].add(cat);
+
+            allParsedFiles.push({
+                id: file.id,
+                name: file.name,
+                date: oldMatch[1],
+                hall: hall,
+                isHallAll: false,
+                reportType: reportType,
+                machine: 'エヴァンゲリオン',
+                category: cat
+            });
         }
     });
+}
 
+// ============================================================
+// UIイベントリスナー初期化
+// ============================================================
+function initCategoryTabs() {
+    catTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            catTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentCategory = tab.dataset.category;
+            updateDropdowns();
+        });
+    });
+}
+
+function initScopeRadios() {
+    viewScopeRadios.forEach(radio => {
+        radio.addEventListener('change', () => {
+            currentScope = document.querySelector('input[name="viewScope"]:checked').value;
+            handleScopeChange();
+            updateDropdowns();
+        });
+    });
+}
+
+function handleScopeChange() {
+    if (currentScope === 'hall_all') {
+        // 店舗全体ランキングモード
+        if (machineGroup) machineGroup.classList.add('hidden');
+        // ランキングは戦術のみのため振り返りを無効化
+        const tacticsRadio = document.querySelector('input[name="reportType"][value="tactics"]');
+        if (tacticsRadio) tacticsRadio.checked = true;
+        if (reviewRadioLabel) reviewRadioLabel.classList.add('disabled');
+        const reviewInput = reviewRadioLabel ? reviewRadioLabel.querySelector('input') : null;
+        if (reviewInput) reviewInput.disabled = true;
+    } else {
+        // 機種別モード
+        if (machineGroup) machineGroup.classList.remove('hidden');
+        if (reviewRadioLabel) reviewRadioLabel.classList.remove('disabled');
+        const reviewInput = reviewRadioLabel ? reviewRadioLabel.querySelector('input') : null;
+        if (reviewInput) reviewInput.disabled = false;
+    }
+}
+
+// ============================================================
+// ドロップダウン制御
+// ============================================================
+function getFilteredFiles() {
+    const reportType = document.querySelector('input[name="reportType"]:checked')
+        ? document.querySelector('input[name="reportType"]:checked').value
+        : 'tactics';
+
+    return allParsedFiles.filter(f => {
+        // 1. スコープ判定
+        if (currentScope === 'hall_all') {
+            if (!f.isHallAll) return false;
+            // 店舗全体ファイルの場合、そのホールが選択中カテゴリを持っているか確認
+            const supported = hallCategories[f.hall];
+            if (supported && !supported.has(currentCategory)) return false;
+            return true;
+        } else {
+            if (f.isHallAll) return false;
+            if (f.category !== currentCategory) return false;
+            if (f.reportType !== reportType) return false;
+            return true;
+        }
+    });
+}
+
+function updateDropdowns(preserveSelection = false) {
+    const matchedFiles = getFilteredFiles();
+    const dates = new Set();
+
+    matchedFiles.forEach(f => dates.add(f.date));
     const sortedDates = Array.from(dates).sort((a, b) => b.localeCompare(a));
-    const prevDate = dateSelect.value;
 
-    dateSelect.innerHTML = sortedDates.length > 0
-        ? ''
-        : '<option value="">データなし</option>';
+    const prevDate = dateSelect.value;
+    dateSelect.innerHTML = sortedDates.length > 0 ? '' : '<option value="">データなし</option>';
 
     sortedDates.forEach(date => {
         const opt = document.createElement('option');
-        opt.value = date.replace(/\//g, '');
-        opt.textContent = date;
+        opt.value = date;
+        opt.textContent = `${date.substring(0, 4)}/${date.substring(4, 6)}/${date.substring(6, 8)}`;
         dateSelect.appendChild(opt);
     });
 
-    if (preserveDate && prevDate && fileMap[prevDate]) {
+    if (preserveSelection && prevDate && dates.has(prevDate)) {
         dateSelect.value = prevDate;
     }
 
-    updateHallDropdown();
+    updateHallDropdown(preserveSelection);
 }
 
-function updateHallDropdown() {
+function updateHallDropdown(preserveSelection = false) {
     const selectedDate = dateSelect.value;
-    const halls = fileMap[selectedDate]
-        ? Array.from(fileMap[selectedDate]).sort()
-        : [];
+    const matchedFiles = getFilteredFiles().filter(f => f.date === selectedDate);
+    const halls = new Set();
 
-    hallSelect.innerHTML = halls.length > 0
-        ? ''
-        : '<option value="">データなし</option>';
+    matchedFiles.forEach(f => halls.add(f.hall));
+    const sortedHalls = Array.from(halls).sort();
 
-    halls.forEach(hall => {
+    const prevHall = hallSelect.value;
+    hallSelect.innerHTML = sortedHalls.length > 0 ? '' : '<option value="">データなし</option>';
+
+    sortedHalls.forEach(hall => {
         const opt = document.createElement('option');
         opt.value = hall;
         opt.textContent = hall;
         hallSelect.appendChild(opt);
     });
+
+    if (preserveSelection && prevHall && halls.has(prevHall)) {
+        hallSelect.value = prevHall;
+    }
+
+    updateMachineDropdown(preserveSelection);
 }
 
-dateSelect.addEventListener('change', updateHallDropdown);
-radios.forEach(r => r.addEventListener('change', updateDropdowns));
+function updateMachineDropdown(preserveSelection = false) {
+    if (currentScope === 'hall_all') return;
+
+    const selectedDate = dateSelect.value;
+    const selectedHall = hallSelect.value;
+    const matchedFiles = getFilteredFiles().filter(f => f.date === selectedDate && f.hall === selectedHall);
+    const machines = new Set();
+
+    matchedFiles.forEach(f => machines.add(f.machine));
+    const sortedMachines = Array.from(machines).sort();
+
+    const prevMachine = machineSelect.value;
+    machineSelect.innerHTML = sortedMachines.length > 0 ? '' : '<option value="">データなし</option>';
+
+    sortedMachines.forEach(machine => {
+        const opt = document.createElement('option');
+        opt.value = machine;
+        opt.textContent = machine;
+        machineSelect.appendChild(opt);
+    });
+
+    if (preserveSelection && prevMachine && machines.has(prevMachine)) {
+        machineSelect.value = prevMachine;
+    }
+}
+
+dateSelect.addEventListener('change', () => updateHallDropdown(false));
+hallSelect.addEventListener('change', () => updateMachineDropdown(false));
+radios.forEach(r => r.addEventListener('change', () => updateDropdowns(true)));
 
 // ============================================================
 // レポート読み込み
 // ============================================================
 loadBtn.addEventListener('click', async () => {
     statusMsg.textContent = '';
-    const type    = document.querySelector('input[name="reportType"]:checked').value;
     const rawDate = dateSelect.value;
     const hall    = hallSelect.value;
     if (!rawDate || !hall) return;
 
-    const suffix   = type === 'tactics' ? 'tactics' : 'review';
-    const filename = `${rawDate}_${hall}_${suffix}.md`;
+    let targetFile = null;
 
-    const files    = type === 'tactics' ? tacticsFiles : reviewFiles;
-    const fileObj  = files.find(f => f.name === filename);
+    if (currentScope === 'hall_all') {
+        targetFile = allParsedFiles.find(f => f.isHallAll && f.date === rawDate && f.hall === hall);
+    } else {
+        const machine    = machineSelect.value;
+        const reportType = document.querySelector('input[name="reportType"]:checked').value;
+        if (!machine) return;
 
-    if (!fileObj) {
-        statusMsg.textContent = '該当するファイルが存在しません';
+        targetFile = allParsedFiles.find(f => 
+            !f.isHallAll && 
+            f.date === rawDate && 
+            f.hall === hall && 
+            f.machine === machine && 
+            f.reportType === reportType
+        );
+    }
+
+    if (!targetFile) {
+        statusMsg.textContent = '該当するレポートファイルが見つかりません';
         return;
     }
 
     statusMsg.textContent = '読み込み中...';
     try {
-        const mdText = await fetchDriveFileText(fileObj.id);
+        const mdText = await fetchDriveFileText(targetFile.id);
         await parseAndGenerateSlides(mdText);
 
         welcomeMessage.classList.add('hidden');

@@ -45,13 +45,40 @@
             </div>
 
             <div class="sidebar-filters">
+                <!-- パチンコ / スロット 最上位メインタブ -->
+                <div class="category-tabs">
+                    <button type="button" class="category-tab active" data-category="pachinko" id="catPachinkoBtn">
+                        <span class="tab-icon">🎰</span>
+                        <span class="tab-text">パチンコ</span>
+                    </button>
+                    <button type="button" class="category-tab" data-category="slot" id="catSlotBtn">
+                        <span class="tab-icon">🪙</span>
+                        <span class="tab-text">スロット</span>
+                    </button>
+                </div>
+
+                <!-- スコープ選択: 店舗全体 vs 機種別 -->
+                <div class="filter-group scope-group">
+                    <label class="filter-label">表示対象</label>
+                    <div class="radio-group scope-radios">
+                        <label class="radio-label">
+                            <input type="radio" name="viewScope" value="machine" checked>
+                            <span class="custom-radio">🎯 機種別</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="viewScope" value="hall_all">
+                            <span class="custom-radio">🏢 店舗全体</span>
+                        </label>
+                    </div>
+                </div>
+
                 <!-- 戦術 / 振り返り -->
-                <div class="filter-group radio-group">
+                <div class="filter-group radio-group" id="reportTypeGroup">
                     <label class="radio-label">
                         <input type="radio" name="reportType" value="tactics" checked>
                         <span class="custom-radio">⚔️ 戦術</span>
                     </label>
-                    <label class="radio-label">
+                    <label class="radio-label" id="reviewRadioLabel">
                         <input type="radio" name="reportType" value="reviews">
                         <span class="custom-radio">📝 振り返り</span>
                     </label>
@@ -73,7 +100,15 @@
                     </select>
                 </div>
 
-                <button id="loadBtn" class="primary-btn">レポートを選択</button>
+                <!-- 機種（機種別モード時に表示） -->
+                <div class="filter-group" id="machineGroup">
+                    <label class="filter-label" for="machineSelect">🎰 機種</label>
+                    <select id="machineSelect" class="glass-select">
+                        <option value="">読込中...</option>
+                    </select>
+                </div>
+
+                <button id="loadBtn" class="primary-btn">レポートを表示</button>
             </div>
 
             <div id="statusMsg" class="status-msg"></div>
